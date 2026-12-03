@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'self' app:; script-src 'self' app:; style-src 'self' 'unsafe-inline'; img-src 'self' app: data:">
+<title>Kaguya 設定</title>
+<style>
+  :root { color-scheme: light dark; --b: #8884; --acc: #6b8cff; }
+  body { margin: 0; font: 13px/1.5 "Yu Gothic UI", "Meiryo", system-ui, sans-serif; }
+  main { padding: 12px 16px 40px; }
+  h2 { font-size: 13px; margin: 18px 0 6px; padding-bottom: 3px; border-bottom: 1px solid var(--b); }
+  .row { display: grid; grid-template-columns: 170px 1fr 56px; align-items: center; gap: 8px; min-height: 28px; }
+  .row.wide { grid-template-columns: 170px 1fr; }
+  .row output { text-align: right; font-variant-numeric: tabular-nums; opacity: .8; }
+  input[type=range] { width: 100%; }
+  select, input[type=number] { width: 100%; box-sizing: border-box; }
+  .path { font-size: 12px; word-break: break-all; opacity: .85; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+  .status { font-size: 12px; display: grid; grid-template-columns: 120px 1fr; gap: 2px 8px; }
+  .ok { color: #3c9a5f; } .ng { color: #d05555; }
+  .bar { height: 8px; background: var(--b); border-radius: 4px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--acc); width: 0; }
+  .params { display: grid; grid-template-columns: 130px 1fr 48px; gap: 2px 8px; font-size: 11px; align-items: center; }
+  .exprs { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .exprs button { padding: 4px 10px; border-radius: 14px; border: 1px solid var(--b); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  .exprs button.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+  .exprs button small { opacity: .65; margin-left: 4px; font-size: 10px; }
+  table.mesh { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.mesh th { text-align: left; font-weight: normal; opacity: .7; }
+  table.mesh td { padding: 2px 4px; border-bottom: 1px solid var(--b); }
+  table.mesh td.id { cursor: pointer; font-family: Consolas, monospace; }
+  table.mesh td.id:hover { color: var(--acc); }
+  table.mesh input[type=color] { width: 44px; height: 22px; padding: 0; border: none; background: none; }
+  .hint { font-size: 11px; opacity: .7; margin: 2px 0 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h2>Cubism Core</h2>
+  <div id="coreBox">
+    <div class="hint">Live2D モデルの表示には、Live2D 社の <b>Cubism Core</b> が必要です。ライセンスの都合で Kaguya には同梱していないため、各自で公式サイトから入手してください。</div>
+    <ol class="hint" style="margin:4px 0 4px 18px;padding:0">
+      <li>「ダウンロードページを開く」から <b>Cubism SDK for Web</b> をダウンロード（利用許諾への同意が必要）</li>
+      <li>zip を展開し、<code>Core/live2dcubismcore.min.js</code> を「ファイルを選択」で選ぶ</li>
+    </ol>
+    <div class="btns"><button id="coreDownload">ダウンロードページを開く</button><button id="corePick">ファイルを選択…</button></div>
+    <div class="hint" id="coreState">-</div>
+  </div>
+
+  <h2>モデル</h2>
+  <div class="path" id="modelPath">（未設定）</div>
+  <div class="btns">
+    <button id="pickModel">モデルを選択…</button>
+    <button id="resetModel">大きさ・位置をリセット</button>
+    <button id="reload">再読み込み</button>
+  </div>
+  <div class="hint">本体上で ドラッグ=ウィンドウ移動 / Shift+ドラッグ=枠内でモデル移動 / ホイール=拡大縮小 / ダブルクリック=設定 / 右クリック=メニュー</div>
+  <div class="row"><label>拡大率</label><input type="range" data-key="model.scale" min="0.1" max="4" step="0.01"><output></output></div>
+  <div class="row"><label>Idle モーション</label><input type="checkbox" data-key="model.idleMotion"><span></span></div>
+  <div class="row"><label>呼吸</label><input type="checkbox" data-key="model.breath"><span></span></div>
+
+  <h2>表情</h2>
+  <div class="exprs" id="exprs"><span class="hint">モデルに表情がありません</span></div>
+  <div class="btns"><button id="clearExpr">すべて解除</button></div>
+  <div class="row"><label>VTS のホットキーを使う</label><input type="checkbox" data-key="hotkeys.enabled"><span></span></div>
+  <div class="hint">*.vtube.json のショートカット（Ctrl+数字, F1〜 など）をグローバルに登録します。登録中はそのキーが他のアプリに届かなくなります（例: ブラウザの Ctrl+1、F5）。</div>
+  <div class="hint" id="hotkeyInfo"></div>
+
+  <h2>待機モーション</h2>
+  <div class="row wide"><label>通常</label><select id="idleNormal"></select></div>
+  <div class="row wide"><label>顔をロストしたとき</label><select id="idleLost"></select></div>
+  <div class="hint">未設定のモデルは *.vtube.json の待機モーション設定を使います。VTS の ChangeIdleAnimation ホットキーは「通常」の切り替え（もう一度押すと解除）として動きます。</div>
+
+  <h2>メッシュの色（乗算色 / スクリーン色）</h2>
+  <div class="hint" id="colorSource">-</div>
+  <div class="row"><label>VTS の色を自動で取り込む</label><input type="checkbox" data-key="vts.autoImportColors"><span></span></div>
+  <div class="btns">
+    <button id="reimportVts">VTS の設定から読み込み直す</button>
+    <button id="clearColors">すべて解除</button>
+  </div>
+  <div class="btns">
+    <input id="meshAdd" list="meshList" placeholder="ArtMesh ID を入力/選択" style="flex:1">
+    <datalist id="meshList"></datalist>
+    <button id="meshAddBtn">追加</button>
+  </div>
+  <table class="mesh"><thead><tr><th></th><th>ID</th><th>乗算</th><th>スクリーン</th><th></th></tr></thead><tbody id="meshRows"></tbody></table>
+  <div class="hint">ID をクリックするとそのメッシュが赤く点滅します。乗算=白で変化なし、スクリーン=黒で変化なし。</div>
+
+  <h2>ウィンドウ</h2>
+  <div class="btns"><button id="center">ウィンドウを画面中央へ</button><label><input type="checkbox" id="debugFrame"> デバッグ枠を表示</label></div>
+  <div class="row"><label>透過（要再起動）</label><input type="checkbox" data-key="window.transparent"><span></span></div>
+  <div class="row"><label>GPU アクセラレーション（要再起動）</label><input type="checkbox" data-key="app.hardwareAcceleration"><span></span></div>
+  <div class="row"><label>起動時に設定を開く</label><input type="checkbox" data-key="app.openSettingsOnStart"><span></span></div>
+  <div class="btns"><button id="relaunch">再起動</button><button id="openLog">ログを開く</button></div>
+  <div class="row"><label>幅</label><input type="number" data-key="window.width" min="100" max="4000" step="10"><span></span></div>
+  <div class="row"><label>高さ</label><input type="number" data-key="window.height" min="100" max="4000" step="10"><span></span></div>
+  <div class="row"><label>常に最前面</label><input type="checkbox" data-key="window.alwaysOnTop"><span></span></div>
+  <div class="row"><label>透明部分のクリックを通す</label><input type="checkbox" data-key="window.clickThrough"><span></span></div>
+  <div class="row"><label>位置をロック</label><input type="checkbox" data-key="window.lockPosition"><span></span></div>
+
+  <h2>フェイストラッキング</h2>
+  <div class="row"><label>有効</label><input type="checkbox" data-key="tracking.enabled"><span></span></div>
+  <div class="row wide"><label>入力</label>
+    <select data-key="tracking.source"><option value="webcam">Webカメラ</option><option value="phone">スマホ</option></select></div>
+
+  <div class="phoneOnly">
+  <div class="row wide"><label>スマホのアプリ</label>
+    <select data-key="phone.protocol">
+      <option value="vts">VTube Studio（iPhone / Android）・MeowFace</option>
+      <option value="ifm">iFacialMocap（iPhone）</option>
+    </select></div>
+  <div class="row wide"><label>スマホの IP アドレス</label><input type="text" data-key="phone.ip" placeholder="例: 192.168.0.50"></div>
+  <div class="row"><label>受信ポート（VTS 形式）</label><input type="number" data-key="phone.localPort" min="1024" max="65535"><span></span></div>
+  <div class="row wide"><label>首の左右に使う軸</label><select data-key="phone.axisYaw"><option value="x">x</option><option value="y">y</option><option value="z">z</option></select></div>
+  <div class="row wide"><label>首の上下に使う軸</label><select data-key="phone.axisPitch"><option value="x">x</option><option value="y">y</option><option value="z">z</option></select></div>
+  <div class="row wide"><label>首の傾きに使う軸</label><select data-key="phone.axisRoll"><option value="x">x</option><option value="y">y</option><option value="z">z</option></select></div>
+  <div class="hint">状態欄の「スマホの回転(生値)」で、首を動かしたときにどの値が変わるかを見て合わせてください。</div>
+  <div class="row"><label>目・眉の左右を入れ替え</label><input type="checkbox" data-key="phone.swapLR"><span></span></div>
+  <div class="row"><label>首 左右 反転</label><input type="checkbox" data-key="phone.invertX"><span></span></div>
+  <div class="row"><label>首 上下 反転</label><input type="checkbox" data-key="phone.invertY"><span></span></div>
+  <div class="row"><label>首 傾き 反転</label><input type="checkbox" data-key="phone.invertZ"><span></span></div>
+  <div class="hint">スマホと PC を同じネットワークに繋ぎ、アプリ側でトラッキングを開始してから IP を入力してください。初回は Windows ファイアウォールの許可（プライベート ネットワーク）が必要です。</div>
+  </div>
+
+  <div class="camOnly">
+  <div class="row wide"><label>カメラ</label><select data-key="tracking.deviceId" id="camSel"></select></div>
+  <div class="row"><label>解像度</label>
+    <select data-key="tracking.width" data-type="number"><option value="640">640×480</option><option value="1280">1280×720</option></select><span></span></div>
+  <div class="row"><label>FPS</label><input type="number" data-key="tracking.fps" min="10" max="60" step="1"><span></span></div>
+  <div class="row"><label>GPU で推論</label><input type="checkbox" data-key="tracking.gpu"><span></span></div>
+  </div>
+  <div class="btns"><button id="calibrate">正面をキャリブレーション（正面を向いて押す）</button><button id="resetCal">キャリブレーション解除</button></div>
+  <div class="row"><label>鏡写し</label><input type="checkbox" data-key="tracking.mirror"><span></span></div>
+  <div class="camOnly">
+  <div class="row"><label>目・眉の左右を入れ替え</label><input type="checkbox" data-key="tracking.swapLR"><span></span></div>
+  <div class="row"><label>首 左右 反転</label><input type="checkbox" data-key="tracking.invertX"><span></span></div>
+  <div class="row"><label>首 上下 反転</label><input type="checkbox" data-key="tracking.invertY"><span></span></div>
+  <div class="row"><label>首 傾き 反転</label><input type="checkbox" data-key="tracking.invertZ"><span></span></div>
+  </div>
+  <div class="row"><label>頭の感度</label><input type="range" data-key="tracking.headGain" min="0" max="3" step="0.05"><output></output></div>
+  <div class="row"><label>体の追従</label><input type="range" data-key="tracking.bodyGain" min="0" max="1" step="0.01"><output></output></div>
+  <div class="row"><label>視線の感度</label><input type="range" data-key="tracking.eyeGain" min="0" max="4" step="0.05"><output></output></div>
+  <div class="row"><label>眉の感度</label><input type="range" data-key="tracking.browGain" min="0" max="4" step="0.05"><output></output></div>
+  <div class="row"><label>口の開きの感度</label><input type="range" data-key="tracking.mouthGain" min="0" max="4" step="0.05"><output></output></div>
+  <div class="row"><label>口の形の感度</label><input type="range" data-key="tracking.mouthFormGain" min="0" max="4" step="0.05"><output></output></div>
+  <div class="row"><label>口の形 オフセット</label><input type="range" data-key="tracking.mouthFormOffset" min="-1" max="1" step="0.01"><output></output></div>
+  <div class="row"><label>まばたき 開き側しきい値</label><input type="range" data-key="tracking.blinkOpen" min="0" max="1" step="0.01"><output></output></div>
+  <div class="row"><label>まばたき 閉じ側しきい値</label><input type="range" data-key="tracking.blinkClosed" min="0" max="1" step="0.01"><output></output></div>
+  <div class="row"><label>両目をそろえる</label><input type="checkbox" data-key="tracking.eyeSync"><span></span></div>
+  <div class="row"><label>目の見開き</label><input type="range" data-key="tracking.eyeWideGain" min="0" max="2" step="0.05"><output></output></div>
+  <div class="row"><label>平滑化（頭）</label><input type="range" data-key="tracking.headSmoothing" min="0" max="0.95" step="0.01"><output></output></div>
+  <div class="row"><label>平滑化（目）</label><input type="range" data-key="tracking.eyeSmoothing" min="0" max="0.95" step="0.01"><output></output></div>
+  <div class="row"><label>平滑化（口）</label><input type="range" data-key="tracking.mouthSmoothing" min="0" max="0.95" step="0.01"><output></output></div>
+
+  <h2>リップシンク（マイク）</h2>
+  <div class="row"><label>有効</label><input type="checkbox" data-key="lipsync.enabled"><span></span></div>
+  <div class="row wide"><label>マイク</label><select data-key="lipsync.deviceId" id="micSel"></select></div>
+  <div class="row wide"><label>口の開きの決め方</label>
+    <select data-key="lipsync.mode"><option value="max">マイクと顔の大きい方</option><option value="mic">マイクのみ</option><option value="track">顔のみ</option></select></div>
+  <div class="row"><label>ノイズ抑制</label><input type="checkbox" data-key="lipsync.noiseSuppression"><span></span></div>
+  <div class="row"><label>無音とみなす音量 [dB]</label><input type="range" data-key="lipsync.minDb" min="-90" max="-10" step="1"><output></output></div>
+  <div class="row"><label>全開になる音量 [dB]</label><input type="range" data-key="lipsync.maxDb" min="-60" max="0" step="1"><output></output></div>
+  <div class="row"><label>ゲイン</label><input type="range" data-key="lipsync.gain" min="0" max="4" step="0.05"><output></output></div>
+  <div class="row"><label>開く速さ（平滑）</label><input type="range" data-key="lipsync.attack" min="0" max="0.95" step="0.01"><output></output></div>
+  <div class="row"><label>閉じる速さ（平滑）</label><input type="range" data-key="lipsync.release" min="0" max="0.95" step="0.01"><output></output></div>
+  <div class="row wide"><label>入力レベル</label><div class="bar"><i id="micBar"></i></div></div>
+
+  <h2>状態</h2>
+  <div class="status" id="status"></div>
+  <h2>パラメータ</h2>
+  <div class="params" id="params"></div>
+</main>
+<script src="app://app/dist/settings.js"></script>
+</body>
+</html>

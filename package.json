@@ -1,0 +1,56 @@
+{
+  "name": "kaguya",
+  "version": "0.4.2",
+  "description": "Live2D デスクトップマスコット（透過表示・フェイストラッキング・リップシンク）",
+  "main": "src/main/main.js",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "start": "node build.mjs && electron .",
+    "test": "node --test test/*.test.mjs",
+    "dist": "node build.mjs && electron-builder --win nsis && electron-builder --win portable && node scripts/pack-booth.mjs",
+    "dist:nsis": "node build.mjs && electron-builder --win nsis",
+    "dist:portable": "node build.mjs && electron-builder --win portable",
+    "pack:booth": "node scripts/pack-booth.mjs"
+  },
+  "keywords": [],
+  "author": "日向 (nuko6925)",
+  "license": "MIT",
+  "devDependencies": {
+    "@mediapipe/tasks-vision": "^1.2.3",
+    "adm-zip": "^0.6.1",
+    "electron": "^45.3.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  },
+  "build": {
+    "appId": "tech.chiffon.kaguya",
+    "productName": "Kaguya",
+    "files": [
+      "src/**",
+      "dist/**",
+      "assets/**",
+      "package.json",
+      "!vendor/**"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "assets/icon.png"
+    },
+    "directories": {
+      "output": "release"
+    },
+    "nsis": {
+      "artifactName": "${productName}-Setup-${version}.${ext}",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-portable.${ext}"
+    }
+  },
+  "private": true
+}
