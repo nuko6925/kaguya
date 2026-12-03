@@ -126,5 +126,5 @@ assets/face_landmarker.task  MediaPipe モデル (Apache-2.0)
 
 - Kaguya の配布物には Cubism Core を含めない（Live2D 社との確認により、Core 非同梱・利用者が公式サイトから入手して配置する形式であれば無料公開に出版許諾契約は不要）。`npm run dist` の成果物にも `vendor/` は入らない。
 - 配布時は README 等に「公式サイトから Cubism SDK for Web を取得する必要がある旨」「ダウンロードページへのリンク」「Cubism Core の配置方法」を必ず記載すること（上の節）。
-- Cubism Web Framework はこのリポジトリに含めず、Live2D 公式リポジトリ（https://github.com/Live2D/CubismWebFramework） を git submodule として参照する。ビルドした配布物には組み込まれ、Live2D Open Software License に従う。
+- Cubism Web Framework はこのリポジトリに含めず、Live2D 公式リポジトリ( https://github.com/Live2D/CubismWebFramework )を git submodule として参照する。ビルドした配布物には組み込まれ、Live2D Open Software License に従う。
 
